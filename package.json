@@ -1,0 +1,24 @@
+{
+  "name": "university-dashboard",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "Fully editable local-first university student dashboard with custom grade formula engine, study timer, finances, schedule, and calendar.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test": "vitest run",
+    "audit:security": "node scripts/security-audit.mjs"
+  },
+  "dependencies": {
+    "chart.js": "^4.4.7",
+    "gsap": "^3.12.7"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.1",
+    "vite": "^6.0.11",
+    "vitest": "^2.1.8"
+  }
+}

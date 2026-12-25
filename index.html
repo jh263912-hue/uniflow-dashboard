@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Dashboard universitario editable local-first con calificaciones personalizables, horario dinámico, calendario, tareas, modo estudio y finanzas personales.">
+  <title>UniFlow Dashboard — Organizador Universitario</title>
+</head>
+<body>
+
+  <!-- 3D GOLDEN WAVES & AMBIENT LIGHTING -->
+  <div class="bg-animation" aria-hidden="true">
+    <canvas id="gold-canvas"></canvas>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+  </div>
+
+  <!-- MOBILE HEADER BAR -->
+  <header class="mobile-header">
+    <button
+      type="button"
+      id="mobile-menu-toggle"
+      class="mobile-menu-btn"
+      data-testid="mobile-menu-toggle"
+      aria-label="Abrir menú de navegación"
+      aria-expanded="false"
+      aria-controls="app-sidebar"
+    >
+      ☰
+    </button>
+    <div class="mobile-brand" id="mobile-brand-text">UniFlow <span>Dashboard</span></div>
+    <button
+      type="button"
+      id="mobile-settings-btn"
+      class="mobile-menu-btn"
+      data-testid="mobile-settings-btn"
+      aria-label="Personalizar dashboard"
+      title="Personalizar dashboard"
+    >
+      ⚙️
+    </button>
+  </header>
+
+  <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <!-- SIDEBAR -->
+  <aside id="app-sidebar" class="app-sidebar" aria-label="Navegación principal">
+    <div class="brand" id="sidebar-brand">
+      <span class="brand-prefix" id="brand-prefix">UniFlow</span>
+      <span class="brand-suffix" id="brand-suffix">Dashboard</span>
+    </div>
+
+    <nav class="nav-menu" role="tablist" aria-label="Secciones del dashboard">
+      <button type="button" class="nav-item active" data-tab="inicio" data-testid="nav-tab-inicio" role="tab" aria-selected="true">
+        <span aria-hidden="true">🏠</span> Resumen General
+      </button>
+      <button type="button" class="nav-item" data-tab="calendario" data-testid="nav-tab-calendario" role="tab" aria-selected="false">
+        <span aria-hidden="true">📅</span> Calendario y Horario
+      </button>
+      <button type="button" class="nav-item" data-tab="tareas" data-testid="nav-tab-tareas" role="tab" aria-selected="false">
+        <span aria-hidden="true">📝</span> Gestor de Tareas
+      </button>
+      <button type="button" class="nav-item" data-tab="estudio" data-testid="nav-tab-estudio" role="tab" aria-selected="false">
+        <span aria-hidden="true">⏱️</span> Task Mode (Estudio)
+      </button>
+      <button type="button" class="nav-item" data-tab="finanzas" data-testid="nav-tab-finanzas" role="tab" aria-selected="false">
+        <span aria-hidden="true">💰</span> Mis Finanzas
+      </button>
+      <button type="button" class="nav-item" data-tab="recursos" data-testid="nav-tab-recursos" role="tab" aria-selected="false">
+        <span aria-hidden="true">🛠️</span> Herramientas de Estudio
+      </button>
+      <button type="button" class="nav-item" data-tab="promedios" data-testid="nav-tab-promedios" role="tab" aria-selected="false">
+        <span aria-hidden="true">📊</span> Mis Promedios
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button
+        type="button"
+        id="open-settings-btn"
+        class="btn-secondary sidebar-settings-btn"
+        data-testid="open-settings-btn"
+      >
+        ⚙️ Personalizar & Respaldo
+      </button>
+      <div id="sidebar-footer-meta" class="sidebar-footer-meta">
+        Mi Universidad • Ciclo Actual
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <main class="app-content">
+
+    <!-- ONBOARDING BANNER (First-visit dismissible) -->
+    <div id="onboarding-banner" class="glass-panel onboarding-banner" data-testid="onboarding-banner" hidden>
+      <div class="onboarding-body">
+        <div class="onboarding-badge">✨ Plantilla 100% Editable • Guardado Local</div>
+        <h2 class="onboarding-title">Bienvenido a tu Dashboard Universitario</h2>
+        <p class="onboarding-desc">
+          Estás viendo datos de demostración. Puedes editar tu perfil, cursos, fórmulas de calificación, horario, moneda y metas directamente desde la interfaz sin tocar código. Todo se guarda en tu navegador.
+        </p>
+      </div>
+      <div class="onboarding-actions">
+        <button type="button" id="onboarding-customize-btn" class="btn-primary" data-testid="onboarding-customize-btn">
+          ⚙️ Personalizar Ahora
+        </button>
+        <button type="button" id="onboarding-blank-btn" class="btn-secondary" data-testid="onboarding-blank-btn">
+          🧹 Empezar en Blanco
+        </button>
+        <button type="button" id="onboarding-dismiss-btn" class="btn-secondary" data-testid="onboarding-dismiss-btn" aria-label="Cerrar guía de bienvenida">
+          ✕ Ocultar
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB: INICIO -->
+    <section id="tab-inicio" class="tab-panel active" role="tabpanel">
+      <div class="header-inicio">
+        <div>
+          <h1 class="greeting" id="overview-greeting" data-testid="overview-greeting">Hola de nuevo, Estudiante.</h1>
+          <p class="overview-subtitle" id="date-long">Cargando fecha...</p>
+        </div>
+        <div class="header-clock-box">
+          <div id="clock" aria-live="off">--:--</div>
+          <div id="overview-institution-pill" class="institution-pill">Mi Universidad • Ciclo Actual</div>
+        </div>
+      </div>
+
+      <div class="glass-panel countdown-bar" id="milestone-banner" data-testid="milestone-banner">
+        <div class="milestone-info">
+          <div class="milestone-eyebrow">
+            <span id="milestone-label">PRÓXIMO GRAN HITO</span>
+            <button
+              type="button"
+              id="manage-milestones-btn"
+              class="btn-inline-chip"
+              data-testid="manage-milestones-btn"
+            >
+              ✏️ Gestionar Hitos
+            </button>
+          </div>
+          <h2 id="milestone-name" data-testid="milestone-name">Sin hitos próximos</h2>
+          <p id="milestone-date-label" class="milestone-date-sub"></p>
+        </div>
+        <div class="countdown-number" id="countdown" data-testid="milestone-countdown">-- días</div>
+      </div>
+
+      <div class="quick-stats">
+        <div class="glass-panel stat-card" style="border-top-color: var(--accent);">
+          <h4 class="stat-label">Tareas Pendientes</h4>
+          <div class="stat-num" id="stat-pendientes" data-testid="stat-pendientes">0</div>
+          <p class="stat-sub">Activas en tu lista</p>
+        </div>
+        <div class="glass-panel stat-card" style="border-top-color: var(--danger);">
+          <h4 class="stat-label">Alta Prioridad</h4>
+          <div class="stat-num" id="stat-urgentes" data-testid="stat-urgentes">0</div>
+          <p class="stat-sub">Requieren atención pronta</p>
+        </div>
+        <div class="glass-panel stat-card stat-card-interactive" id="card-courses-shortcut" style="border-top-color: var(--success);" role="button" tabindex="0">
+          <div class="stat-card-head">
+            <h4 class="stat-label">Cursos y PPG</h4>
+            <span aria-hidden="true">📊</span>
+          </div>
+          <div class="stat-num" id="stat-courses-count" data-testid="stat-courses-count">0</div>
+          <p class="stat-sub">PPG actual: <strong id="quick-gpa" style="color: var(--gold-champagne);">--</strong></p>
+        </div>
+        <div class="glass-panel stat-card stat-card-interactive" id="card-study-shortcut" style="border-top-color: var(--gold-primary);" role="button" tabindex="0">
+          <div class="stat-card-head">
+            <h4 class="stat-label">Horas de Estudio Hoy</h4>
+            <span aria-hidden="true">⏱️</span>
+          </div>
+          <div class="stat-num" id="stat-study-today-inicio" data-testid="stat-study-today">0.0h</div>
+          <p class="stat-sub">
+            Meta: <span id="stat-study-goal-inicio">4.0h</span> (<span id="stat-study-percent-inicio">0%</span>) •
+            <span style="color:var(--gold-primary); font-weight:600;">Abrir Task Mode ➔</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="glass-panel">
+        <div class="section-header-row">
+          <h2 style="margin: 0;">Próximas Tareas (Urgentes / Cercanas)</h2>
+          <button type="button" id="overview-goto-tasks-btn" class="btn-secondary btn-sm">Ver todas ➡️</button>
+        </div>
+        <div id="inicio-tareas-preview" class="task-list" style="margin-top: 1rem;"></div>
+      </div>
+    </section>
+
+    <!-- TAB: CALENDARIO Y HORARIO -->
+    <section id="tab-calendario" class="tab-panel" role="tabpanel">
+      <div class="section-page-header">
+        <div>
+          <h1 class="page-title">Calendario y Horario</h1>
+          <p class="page-subtitle">Organiza tus bloques de clase semanales y eventos importantes.</p>
+        </div>
+        <div class="section-header-actions">
+          <button type="button" id="add-schedule-slot-btn" class="btn-primary" data-testid="add-schedule-slot-btn">
+            + Añadir Bloque de Horario
+          </button>
+          <button type="button" id="add-calendar-event-btn" class="btn-secondary" data-testid="add-calendar-event-btn">
+            + Nuevo Evento
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-panel">
+        <div class="section-header-row" style="margin-bottom: 1rem;">
+          <div>
+            <h2 style="margin:0;">Mi Horario Semanal • <span id="schedule-term-label">Ciclo Actual</span></h2>
+            <p class="muted-small">Ordenado cronológicamente de lunes a domingo según tus cursos.</p>
+          </div>
+          <span id="schedule-courses-badge" class="gold-pill">0 Cursos</span>
+        </div>
+
+        <div class="horario-wrap">
+          <table class="horario" id="weekly-schedule-table" data-testid="weekly-schedule-table">
+            <thead>
+              <tr>
+                <th>Hora</th>
+                <th>Lunes</th>
+                <th>Martes</th>
+                <th>Miércoles</th>
+                <th>Jueves</th>
+                <th>Viernes</th>
+                <th>Sábado</th>
+                <th>Domingo</th>
+              </tr>
+            </thead>
+            <tbody id="schedule-table-body" data-testid="schedule-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="schedule-details-section">
+          <h3 class="subsection-title">Detalle de Cursos, Docentes y Aulas</h3>
+          <div id="schedule-courses-detail" class="schedule-courses-grid"></div>
+        </div>
+      </div>
+
+      <div class="glass-panel calendar-container">
+        <div class="calendar-header">
+          <h2 id="calendar-month-year" style="font-size: 1.65rem;">MES AÑO</h2>
+          <div class="calendar-nav-btns">
+            <button type="button" id="cal-prev-btn" class="btn-secondary btn-sm" data-testid="cal-prev-btn">◀ Anterior</button>
+            <button type="button" id="cal-today-btn" class="btn-secondary btn-sm" data-testid="cal-today-btn">Hoy</button>
+            <button type="button" id="cal-next-btn" class="btn-secondary btn-sm" data-testid="cal-next-btn">Siguiente ▶</button>
+          </div>
+        </div>
+        <div class="calendar-grid" id="calendar-grid" data-testid="calendar-grid"></div>
+        <div class="calendar-legend">
+          <span><i class="legend-swatch" style="background:var(--danger);"></i> Exámenes / Crítico</span>
+          <span><i class="legend-swatch" style="background:var(--gold-primary);"></i> Importante / Personal</span>
+          <span><i class="legend-swatch" style="background:var(--success);"></i> Académico / Normal</span>
+          <span><i class="legend-swatch" style="background:var(--info);"></i> Hito / Reunión</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: TAREAS Y PROYECTOS -->
+    <section id="tab-tareas" class="tab-panel" role="tabpanel">
+      <div class="section-page-header">
+        <div>
+          <h1 class="page-title">Gestor Avanzado de Tareas</h1>
+          <p class="page-subtitle">Vincula entregas a tus cursos y lánzalas directamente en Task Mode.</p>
+        </div>
+      </div>
+
+      <form class="glass-panel task-form-panel" id="task-form" data-testid="task-form">
+        <h3 style="margin-bottom: 1rem;">Añadir Nueva Tarea o Proyecto</h3>
+        <div class="task-form-grid">
+          <div>
+            <label class="form-label" for="t-name">Nombre de la tarea</label>
+            <input type="text" id="t-name" data-testid="task-name-input" placeholder="Ej: Avance de ensayo..." required>
+          </div>
+          <div>
+            <label class="form-label" for="t-priority">Prioridad</label>
+            <select id="t-priority" class="custom-select" data-testid="task-priority-select">
+              <option value="alta">🔴 Alta</option>
+              <option value="media" selected>🟡 Media</option>
+              <option value="baja">🟢 Baja</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="t-course">Curso</label>
+            <select id="t-course" class="custom-select" data-testid="task-course-select"></select>
+          </div>
+          <div>
+            <label class="form-label" for="t-date">Cierre / Fecha Límite</label>
+            <input type="datetime-local" id="t-date" data-testid="task-date-input" required>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary" data-testid="task-submit-btn" style="align-self: flex-start; margin-top: 1rem;">
+          + Añadir a mi lista
+        </button>
+      </form>
+
+      <div style="margin-top: 2rem;">
+        <div class="section-header-row" style="margin-bottom: 1rem;">
+          <h3 style="margin: 0;">Mi Lista de Tareas</h3>
+          <div class="filter-bar">
+            <select id="t-filter-status" class="custom-select filter-select" data-testid="task-filter-status">
+              <option value="all">Todas</option>
+              <option value="pending">Pendientes</option>
+              <option value="completed">Completadas</option>
+            </select>
+            <select id="t-filter-course" class="custom-select filter-select" data-testid="task-filter-course"></select>
+          </div>
+        </div>
+        <div id="full-task-list" class="task-list" data-testid="task-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB: TASK MODE / MODO ESTUDIO -->
+    <section id="tab-estudio" class="tab-panel" role="tabpanel">
+      <div class="section-page-header">
+        <div>
+          <h1 class="page-title">Task Mode • Estudio & Enfoque</h1>
+          <p class="page-subtitle">Cronometraje por cursos, racha diaria, jardín de concentración y analítica semanal.</p>
+        </div>
+        <div class="section-header-actions">
+          <div class="study-goal-chip">
+            <span style="font-size: 0.85rem; color: var(--text-muted);">🎯 Meta:</span>
+            <select id="study-goal-select" class="custom-select compact-select" data-testid="study-goal-select">
+              <option value="1">1h</option>
+              <option value="2">2h</option>
+              <option value="3">3h</option>
+              <option value="4">4h</option>
+              <option value="5">5h</option>
+              <option value="6">6h</option>
+              <option value="8">8h</option>
+            </select>
+          </div>
+          <button type="button" id="open-study-settings-btn" class="btn-secondary" data-testid="open-study-settings-btn">
+            ⚙️ Configurar Timer
+          </button>
+          <button type="button" id="open-manual-study-btn" class="btn-secondary" data-testid="open-manual-study-btn">
+            + Registro Manual
+          </button>
+          <button type="button" id="open-zen-btn" class="btn-primary" data-testid="open-zen-btn">
+            🌌 Modo Zen
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="quick-stats" style="margin-bottom: 1.5rem;">
+        <div class="glass-panel stat-card" style="border-top-color: var(--gold-primary);">
+          <div class="stat-card-head">
+            <h4 class="stat-label">Estudiado Hoy</h4>
+            <span aria-hidden="true">⏱️</span>
+          </div>
+          <div class="stat-num" id="study-kpi-today">0h 0m</div>
+          <div style="margin-top: 4px;">
+            <div class="gin-progress-bar">
+              <div id="study-kpi-today-bar" class="gpa-fill" style="width: 0%;"></div>
+            </div>
+            <div class="kpi-progress-labels">
+              <span>Progreso: <strong id="study-kpi-percent" style="color:var(--gold-champagne);">0%</strong></span>
+              <span>Meta: <strong id="study-kpi-goal-label">4.0h</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-panel stat-card" style="border-top-color: var(--info);">
+          <div class="stat-card-head">
+            <h4 class="stat-label">Últimos 7 Días</h4>
+            <span aria-hidden="true">📅</span>
+          </div>
+          <div class="stat-num" id="study-kpi-week">0.0h</div>
+          <p class="stat-sub">Tiempo acumulado semanal</p>
+        </div>
+
+        <div class="glass-panel stat-card" style="border-top-color: var(--warning);">
+          <div class="stat-card-head">
+            <h4 class="stat-label">Racha de Estudio</h4>
+            <span aria-hidden="true">🔥</span>
+          </div>
+          <div class="stat-num" id="study-kpi-streak">0 días</div>
+          <p class="stat-sub">Días consecutivos activos</p>
+        </div>
+
+        <div class="glass-panel stat-card" style="border-top-color: var(--success);">
+          <div class="stat-card-head">
+            <h4 class="stat-label">Sesiones & Promedio</h4>
+            <span aria-hidden="true">🌱</span>
+          </div>
+          <div class="stat-num" id="study-kpi-sessions">0</div>
+          <p class="stat-sub" id="study-kpi-avg">Promedio: -- min/sesión</p>
+        </div>
+      </div>
+
+      <!-- Main Study Console & Focus Zone -->
+      <div class="study-main-grid">
+        <div class="glass-panel study-timer-card">
+          <div class="study-mode-tabs">
+            <button type="button" class="study-mode-btn active" id="btn-mode-pomodoro" data-mode="pomodoro" data-testid="study-mode-pomodoro">
+              🍅 Pomodoro (25/5)
+            </button>
+            <button type="button" class="study-mode-btn" id="btn-mode-deepwork" data-mode="deepwork" data-testid="study-mode-deepwork">
+              ⚡ Deep Work (50/10)
+            </button>
+            <button type="button" class="study-mode-btn" id="btn-mode-stopwatch" data-mode="stopwatch" data-testid="study-mode-stopwatch">
+              ⏱️ Cronómetro Libre
+            </button>
+          </div>
+
+          <div class="study-selectors-grid">
+            <div>
+              <label class="form-label" for="study-course-select">📚 Asignatura / Curso</label>
+              <select id="study-course-select" class="custom-select" data-testid="study-course-select"></select>
+            </div>
+            <div>
+              <label class="form-label" for="study-task-select">📝 Tarea vinculada (Opcional)</label>
+              <select id="study-task-select" class="custom-select" data-testid="study-task-select"></select>
+            </div>
+          </div>
+          <div style="margin-bottom: 12px;">
+            <input type="text" id="study-custom-topic" placeholder="Tema libre de estudio (ej: Repaso Capítulo 3)...">
+          </div>
+
+          <div class="timer-gauge-container">
+            <svg class="timer-gauge-svg" viewBox="0 0 260 260">
+              <defs>
+                <linearGradient id="timerGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fff2cc" />
+                  <stop offset="50%" stop-color="#d4af37" />
+                  <stop offset="100%" stop-color="#8c6d1f" />
+                </linearGradient>
+              </defs>
+              <circle class="timer-circle-bg" cx="130" cy="130" r="105" />
+              <circle id="timer-circle-progress" class="timer-circle-bar" cx="130" cy="130" r="105" />
+            </svg>
+            <div class="timer-center-content">
+              <span id="timer-phase-badge" class="timer-badge">ENFOQUE</span>
+              <div id="timer-time-display" class="timer-digits" data-testid="timer-display">25:00</div>
+              <div id="timer-active-label" class="timer-active-label">General</div>
+            </div>
+          </div>
+
+          <div class="timer-controls-row">
+            <button type="button" id="btn-timer-start" class="btn-primary" data-testid="timer-start-btn" style="padding: 12px 28px; font-size: 1rem;">
+              <span id="btn-timer-icon">▶</span> <span id="btn-timer-text">Iniciar Sesión</span>
+            </button>
+            <button type="button" id="btn-timer-finish" class="btn-secondary" data-testid="timer-finish-btn">
+              ⏹ Finalizar & Guardar
+            </button>
+            <button type="button" id="btn-timer-reset" class="btn-secondary" data-testid="timer-reset-btn" title="Reiniciar cronómetro">
+              🔄
+            </button>
+            <button type="button" id="btn-timer-skip" class="btn-secondary" data-testid="timer-skip-btn" title="Saltar descanso/trabajo">
+              ⏭️
+            </button>
+          </div>
+
+          <div class="ambient-audio-bar">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span aria-hidden="true">🎧</span>
+              <span style="font-size: 0.8rem; color: var(--text-muted);">Ambiente:</span>
+              <select id="audio-sound-select" class="custom-select compact-select">
+                <option value="none">🔇 Silencio</option>
+                <option value="rain">🌧️ Lluvia Relajante</option>
+                <option value="brown">☕ Ruido Cálido</option>
+                <option value="binaural">🧠 Ondas 40Hz (Deep Focus)</option>
+              </select>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <label for="audio-volume" style="font-size: 0.75rem; color: var(--text-muted);">Vol:</label>
+              <input type="range" id="audio-volume" min="0" max="1" step="0.05" value="0.5" style="width: 80px;">
+            </div>
+          </div>
+        </div>
+
+        <div class="study-side-column">
+          <div class="glass-panel" style="border-top: 3px solid var(--success);">
+            <div class="section-header-row" style="margin-bottom: 0.75rem;">
+              <h3 style="margin: 0; font-size: 1.1rem;">🌳 Jardín de Concentración</h3>
+              <span class="gold-pill" id="garden-trees-count">0 árboles hoy</span>
+            </div>
+            <p class="muted-small" style="margin-bottom: 12px;">
+              Cada sesión completada hoy cultiva un árbol en tu bosque diario.
+            </p>
+            <div id="study-garden-container" class="study-garden-grid"></div>
+          </div>
+
+          <div class="glass-panel" style="flex: 1; border-top: 3px solid var(--gold-primary);">
+            <h3 style="margin-bottom: 0.75rem; font-size: 1.1rem;">📊 Tiempo Dedicado por Curso</h3>
+            <div id="study-courses-breakdown-list" class="study-breakdown-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analytics Charts Section -->
+      <div class="study-charts-grid">
+        <div class="glass-panel">
+          <div class="section-header-row" style="margin-bottom: 1rem;">
+            <div>
+              <h3 style="margin: 0; font-size: 1.15rem;">📈 Horas de Estudio por Día (Esta Semana)</h3>
+              <span class="muted-small">Comparativa diaria en hora local</span>
+            </div>
+            <span class="gold-pill" id="study-week-total-badge">0.0 hrs totales</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="studyWeeklyChart"></canvas>
+          </div>
+        </div>
+
+        <div class="glass-panel">
+          <h3 style="margin: 0 0 0.4rem 0; font-size: 1.15rem;">🍩 Distribución del Tiempo</h3>
+          <span class="muted-small" style="display: block; margin-bottom: 1rem;">Proporción por asignatura</span>
+          <div class="chart-wrap">
+            <canvas id="studyCourseChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Study Session History & Logs -->
+      <div class="glass-panel">
+        <div class="section-header-row" style="margin-bottom: 1rem;">
+          <div>
+            <h3 style="margin: 0; font-size: 1.2rem;">📜 Historial de Sesiones de Estudio</h3>
+            <span class="muted-small">Edita, filtra o exporta tus sesiones de enfoque</span>
+          </div>
+          <div class="filter-bar">
+            <select id="filter-session-course" class="custom-select filter-select" data-testid="filter-session-course"></select>
+            <button type="button" id="export-study-csv-btn" class="btn-secondary btn-sm" data-testid="export-study-csv-btn">
+              📥 Exportar CSV
+            </button>
+          </div>
+        </div>
+        <div id="study-sessions-list" class="study-sessions-list" data-testid="study-sessions-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB: FINANZAS -->
+    <section id="tab-finanzas" class="tab-panel" role="tabpanel">
+      <div class="section-page-header">
+        <div>
+          <h1 class="page-title">Control Financiero Universitario</h1>
+          <p class="page-subtitle">Personaliza categorías, registra ingresos/gastos y exporta tu historial.</p>
+        </div>
+        <div class="section-header-actions">
+          <button type="button" id="manage-categories-btn" class="btn-secondary" data-testid="manage-categories-btn">
+            🏷️ Categorías
+          </button>
+          <button type="button" id="export-finances-csv-btn" class="btn-primary" data-testid="export-finances-csv-btn">
+            📥 Exportar CSV
+          </button>
+        </div>
+      </div>
+
+      <div class="balance-card">
+        <h3 style="color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px;">Balance Disponible</h3>
+        <div class="balance-amount" id="total-balance" data-testid="finance-balance">$ 0.00</div>
+        <p style="color: var(--text-muted); font-size: 1.05rem;">
+          Gasto total acumulado: <span id="total-expenses" style="color: var(--danger); font-weight: bold;">$ 0.00</span>
+        </p>
+      </div>
+
+      <div class="finance-summary">
+        <div class="glass-panel finance-mini-stat" style="border-top-color: var(--success);">
+          <div class="label">Ingresos Totales</div>
+          <div class="value" id="total-income">$ 0.00</div>
+        </div>
+        <div class="glass-panel finance-mini-stat" style="border-top-color: var(--danger);">
+          <div class="label">Gasto Semanal</div>
+          <div class="value" id="weekly-expense-current">$ 0.00</div>
+        </div>
+        <div class="glass-panel finance-mini-stat" style="border-top-color: var(--accent);">
+          <div class="label">Promedio Diario (30d)</div>
+          <div class="value" id="daily-average">$ 0.00</div>
+        </div>
+        <div class="glass-panel finance-mini-stat" style="border-top-color: var(--warning);">
+          <div class="label">Proyección Mensual</div>
+          <div class="value" id="monthly-projection">$ 0.00</div>
+        </div>
+      </div>
+
+      <div class="finance-grid">
+        <div class="glass-panel" style="align-self: flex-start;">
+          <h2 style="margin-bottom: 1.25rem;">Registrar Movimiento</h2>
+          <form id="finance-form" data-testid="finance-form" class="stacked-form">
+            <div>
+              <label class="form-label" for="f-type">Tipo de Movimiento</label>
+              <select id="f-type" class="custom-select" data-testid="finance-type-select">
+                <option value="gasto">🔴 Gasto</option>
+                <option value="ingreso">🟢 Ingreso</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="f-concept">Concepto / Descripción</label>
+              <input type="text" id="f-concept" data-testid="finance-concept-input" placeholder="Ej: Pasajes, Copias, Beca..." required>
+            </div>
+            <div>
+              <label class="form-label" for="f-amount" id="f-amount-label">Monto ($)</label>
+              <input type="number" id="f-amount" data-testid="finance-amount-input" step="0.01" min="0.01" placeholder="Ej: 15.50" required>
+            </div>
+            <div>
+              <label class="form-label" for="f-category">Categoría (Gastos)</label>
+              <select id="f-category" class="custom-select" data-testid="finance-category-select"></select>
+            </div>
+            <button type="submit" class="btn-primary" data-testid="finance-submit-btn" style="width: 100%; margin-top: 6px;">
+              Guardar Movimiento
+            </button>
+          </form>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 1.75rem;">
+          <div class="glass-panel">
+            <div class="chart-toolbar">
+              <h3>Gastos por Categoría</h3>
+              <div class="chart-toggle">
+                <button type="button" id="finance-chart-daily" class="active" data-chart-type="daily" data-testid="finance-chart-daily">📊 Diario</button>
+                <button type="button" id="finance-chart-weekly" data-chart-type="weekly" data-testid="finance-chart-weekly">📅 Semanal</button>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="financeChart"></canvas>
+            </div>
+            <div class="chart-legends" id="chart-legends"></div>
+          </div>
+
+          <div class="glass-panel">
+            <div class="section-header-row" style="margin-bottom: 1rem;">
+              <h2 style="margin: 0;">Movimientos</h2>
+              <div class="filter-bar">
+                <input type="text" id="finance-search-input" class="compact-input" data-testid="finance-search-input" placeholder="Buscar concepto...">
+                <select id="finance-filter-category" class="custom-select filter-select" data-testid="finance-filter-category"></select>
+              </div>
+            </div>
+            <div class="tx-list" id="tx-list-container" data-testid="finance-tx-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: RECURSOS -->
+    <section id="tab-recursos" class="tab-panel" role="tabpanel">
+      <div class="section-page-header">
+        <div>
+          <h1 class="page-title">Recursos y Herramientas</h1>
+          <p class="page-subtitle">Crea tus propios accesos directos académicos y plantillas de estudio.</p>
+        </div>
+        <div class="section-header-actions">
+          <button type="button" id="add-resource-btn" class="btn-primary" data-testid="add-resource-btn">
+            + Añadir Recurso
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-panel" style="border-top: 4px solid var(--success);">
+        <h2>Generador Rápido de Apuntes (Método Cornell)</h2>
+        <p class="muted-small" style="margin: 8px 0 15px;">
+          Genera una plantilla en formato Markdown (.md) pre-estructurada para guardar tus apuntes de clase.
+        </p>
+        <div class="cornell-grid">
+          <select id="cornell-course" class="custom-select" data-testid="cornell-course-select"></select>
+          <input type="text" id="cornell-topic" data-testid="cornell-topic-input" placeholder="Tema de la clase (Ej: Teoría de la demanda)">
+          <button type="button" id="generate-cornell-btn" class="btn-primary" data-testid="generate-cornell-btn">
+            Descargar Plantilla ⬇️
+          </button>
+        </div>
+      </div>
+
+      <div class="link-grid" id="resources-grid" data-testid="resources-grid"></div>
+    </section>
+
+    <!-- TAB: PROMEDIOS -->
+    <section id="tab-promedios" class="tab-panel" role="tabpanel">
+      <div class="section-page-header">
+        <div>
+          <h1 class="page-title">Mis Notas y Promedios</h1>
+          <p class="page-subtitle">Configura tus cursos, evaluaciones y fórmulas personalizadas en tiempo real.</p>
+        </div>
+        <div class="section-header-actions">
+          <button type="button" id="grades-scale-settings-btn" class="btn-secondary" data-testid="grades-scale-settings-btn">
+            ⚙️ Escala y Meta
+          </button>
+          <button type="button" id="add-course-btn" class="btn-primary" data-testid="add-course-btn">
+            + Nuevo Curso
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-panel gpa-banner">
+        <div>
+          <h2>📊 Promedio Ponderado General (PPG)</h2>
+          <p class="muted-small" id="gpa-scale-subtitle">Escala 0 – 20 • Aprobación: 11.0</p>
+        </div>
+        <div>
+          <div class="gpa-value" id="overall-gpa" data-testid="overall-gpa">--</div>
+        </div>
+      </div>
+
+      <div class="gpa-progress-row">
+        <div style="flex:1;">
+          <div class="gin-progress-bar">
+            <div class="gpa-fill" id="overall-gpa-fill" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="gpa-goal-badge">
+          🎯 Meta: <strong id="gpa-goal-target" style="color: var(--success);">14.00</strong>
+        </div>
+      </div>
+
+      <div id="gpa-goal-status" class="glass-panel gpa-goal-status">
+        <span style="font-size: 1.7rem;" aria-hidden="true">🎯</span>
+        <div>
+          <div style="font-weight: 600; font-size: 1.05rem;" id="gpa-goal-heading">Objetivo: Promedio mayor a 14.00</div>
+          <div id="gpa-goal-text" class="muted-small" style="font-size: 0.92rem; margin-top: 2px;">Cargando...</div>
+        </div>
+      </div>
+
+      <div id="gpa-breakdown-panel" class="glass-panel" style="margin-top: 1rem; padding: 1.25rem; font-size: 0.85rem; border-top: 4px solid var(--accent);">
+        <div class="section-header-row">
+          <span style="font-weight: 700; color: var(--accent); font-size: 1rem;">📐 Desglose de Promedio Ponderado</span>
+          <span class="gold-pill" id="total-credits-badge">0 Créditos</span>
+        </div>
+        <div style="margin-top: 10px; border-top: 1px dashed var(--glass-border); padding-top: 10px; color: var(--text-muted);">
+          <div class="formula-code-box">
+            PPG = ∑ ( Promedio del Curso × Créditos ) ÷ ∑ Créditos con Notas
+          </div>
+          <div id="gpa-live-breakdown" class="gpa-live-breakdown"></div>
+        </div>
+      </div>
+
+      <div id="grades-container" class="grades-grid" data-testid="grades-container" style="margin-top: 2rem;"></div>
+    </section>
+
+  </main>
+
+  <!-- ACCESSIBLE DYNAMIC MODAL -->
+  <div id="app-modal" class="modal-overlay" data-testid="app-modal" role="dialog" aria-modal="true" aria-labelledby="app-modal-title" hidden>
+    <div id="app-modal-dialog" class="modal-content">
+      <div class="modal-header">
+        <h3 id="app-modal-title" style="margin: 0; font-family: var(--serif-font); font-style: italic;">Modal</h3>
+        <button type="button" id="app-modal-close" class="modal-close" data-testid="app-modal-close" aria-label="Cerrar ventana">✖</button>
+      </div>
+      <div id="app-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ZEN FULLSCREEN STUDY OVERLAY -->
+  <div id="zen-study-overlay" class="zen-overlay" data-testid="zen-overlay" aria-hidden="true">
+    <button type="button" id="zen-exit-btn" class="zen-exit-btn" data-testid="zen-exit-btn">✕ Salir de Modo Zen</button>
+    <div class="zen-container">
+      <div id="zen-course-badge" class="zen-badge">General</div>
+      <div id="zen-task-title" class="zen-task">Estudio Activo</div>
+      <div class="zen-timer-wrap">
+        <svg class="zen-gauge-svg" viewBox="0 0 320 320">
+          <circle class="timer-circle-bg" cx="160" cy="160" r="140" />
+          <circle id="zen-circle-progress" class="timer-circle-bar" cx="160" cy="160" r="140" />
+        </svg>
+        <div class="zen-digits-box">
+          <div id="zen-digits" class="zen-digits">25:00</div>
+          <div id="zen-phase" class="zen-phase">ENFOQUE PROFUNDO</div>
+        </div>
+      </div>
+      <div class="zen-controls">
+        <button type="button" id="zen-btn-play" class="btn-primary" style="padding: 16px 34px; font-size: 1.15rem;">
+          <span id="zen-btn-icon">▶</span> <span id="zen-btn-text">Iniciar Sesión</span>
+        </button>
+        <button type="button" id="zen-btn-finish" class="btn-secondary" style="padding: 16px 26px;">
+          ⏹ Terminar & Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS -->
+  <div id="toast-container" class="toast-container" data-testid="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
